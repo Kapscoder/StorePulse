@@ -62,21 +62,25 @@ const UserStoreList: React.FC = () => {
     }
   };
 
+  const hasFilters = Boolean(filters.name || filters.address);
+
   const columns: Column<Store>[] = [
-    { key: 'name', label: 'Store Name', sortable: true },
+    { key: 'name', label: 'Store Name', sortable: true, render: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
     { key: 'address', label: 'Address', sortable: true },
     {
       key: 'overallRating', label: 'Overall Rating', render: (s) =>
         s.overallRating !== null ? (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <StarRating value={Math.round(s.overallRating)} readOnly size="sm" />
-            <span className="text-xs text-gray-600">{s.overallRating.toFixed(1)}</span>
+            <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+              {s.overallRating.toFixed(1)}
+            </span>
           </div>
-        ) : <span className="text-gray-400 text-xs">No ratings</span>,
+        ) : <span className="text-slate-400 text-xs">No ratings</span>,
     },
     {
       key: 'userRating', label: 'Your Rating', render: (s) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <StarRating
             value={ratingInput[s.id] ?? s.userRating}
             onChange={(val) => setRatingInput((p) => ({ ...p, [s.id]: val }))}
@@ -85,7 +89,7 @@ const UserStoreList: React.FC = () => {
           <button
             onClick={() => handleRate(s.id, s.userRating !== null)}
             disabled={submitting === s.id}
-            className="text-xs bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700 disabled:opacity-50 ml-1"
+            className="text-xs font-medium bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition cursor-pointer"
           >
             {s.userRating !== null ? 'Update' : 'Submit'}
           </button>
@@ -95,25 +99,63 @@ const UserStoreList: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Browse Stores</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-        <input placeholder="Search by name" value={filters.name}
-          onChange={(e) => { setFilters((p) => ({ ...p, name: e.target.value })); setPage(1); }}
-          className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-300 outline-none" />
-        <input placeholder="Search by address" value={filters.address}
-          onChange={(e) => { setFilters((p) => ({ ...p, address: e.target.value })); setPage(1); }}
-          className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-300 outline-none" />
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Browse Stores</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Search registered stores and submit or update your star rating</p>
       </div>
-      {loading ? <div className="text-center text-gray-400 py-10">Loading...</div> : (
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input
+            placeholder="Search by store name..."
+            value={filters.name}
+            onChange={(e) => { setFilters((p) => ({ ...p, name: e.target.value })); setPage(1); }}
+            className="border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition"
+          />
+          <input
+            placeholder="Search by address..."
+            value={filters.address}
+            onChange={(e) => { setFilters((p) => ({ ...p, address: e.target.value })); setPage(1); }}
+            className="border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition"
+          />
+        </div>
+        {hasFilters && (
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={() => { setFilters({ name: '', address: '' }); setPage(1); }}
+              className="text-xs font-medium text-indigo-600 hover:underline cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-400 animate-pulse">Loading stores...</div>
+      ) : (
         <SortableTable columns={columns} data={stores} onSort={(key, order) => setSort({ key, order })} sortKey={sort.key} sortOrder={sort.order} />
       )}
-      <div className="flex justify-between items-center mt-4 text-sm text-gray-500">
-        <span>{total} stores</span>
-        <div className="flex gap-2">
-          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="px-3 py-1 border rounded disabled:opacity-40">Prev</button>
-          <span className="px-2 py-1">Page {page}</span>
-          <button onClick={() => setPage((p) => p + 1)} disabled={page * limit >= total} className="px-3 py-1 border rounded disabled:opacity-40">Next</button>
+
+      <div className="flex justify-between items-center text-sm text-slate-500">
+        <span>{total} {total === 1 ? 'store' : 'stores'}</span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="px-3.5 py-1.5 border border-slate-300 bg-white rounded-xl hover:bg-slate-50 disabled:opacity-40 font-medium transition cursor-pointer"
+          >
+            Previous
+          </button>
+          <span className="px-2 py-1 text-slate-700 font-medium">Page {page}</span>
+          <button
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page * limit >= total}
+            className="px-3.5 py-1.5 border border-slate-300 bg-white rounded-xl hover:bg-slate-50 disabled:opacity-40 font-medium transition cursor-pointer"
+          >
+            Next
+          </button>
         </div>
       </div>
     </div>
