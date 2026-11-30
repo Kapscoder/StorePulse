@@ -1,4 +1,4 @@
-# 🏪 StorePulse — Store Rating Management System
+# 🏪 StorePulse - Store Rating Management System
 
 A full-stack web application for managing store ratings. Built with **Express + Prisma + MongoDB** (backend) and **React + TailwindCSS** (frontend).
 
