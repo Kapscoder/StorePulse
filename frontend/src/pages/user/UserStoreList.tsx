@@ -71,30 +71,46 @@ const UserStoreList: React.FC = () => {
       key: 'overallRating', label: 'Overall Rating', render: (s) =>
         s.overallRating !== null ? (
           <div className="flex items-center gap-2">
-            <StarRating value={Math.round(s.overallRating)} readOnly size="sm" />
-            <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+            <StarRating value={s.overallRating} readOnly size="sm" />
+            <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full tabular-nums">
               {s.overallRating.toFixed(1)}
             </span>
           </div>
-        ) : <span className="text-slate-400 text-xs">No ratings</span>,
+        ) : <span className="text-slate-400 text-xs italic">No ratings yet</span>,
     },
     {
-      key: 'userRating', label: 'Your Rating', render: (s) => (
-        <div className="flex items-center gap-2.5">
-          <StarRating
-            value={ratingInput[s.id] ?? s.userRating}
-            onChange={(val) => setRatingInput((p) => ({ ...p, [s.id]: val }))}
-            size="sm"
-          />
-          <button
-            onClick={() => handleRate(s.id, s.userRating !== null)}
-            disabled={submitting === s.id}
-            className="text-xs font-medium bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition cursor-pointer"
-          >
-            {s.userRating !== null ? 'Update' : 'Submit'}
-          </button>
-        </div>
-      ),
+      key: 'userRating', label: 'Your Rating', render: (s) => {
+        const currentRating = ratingInput[s.id] ?? s.userRating;
+        const hasRated = s.userRating !== null;
+        const hasChanged = ratingInput[s.id] !== undefined && ratingInput[s.id] !== s.userRating;
+        const isSaving = submitting === s.id;
+
+        return (
+          <div className="inline-flex items-center gap-2.5 bg-slate-50/80 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
+            <StarRating
+              value={currentRating}
+              onChange={(val) => setRatingInput((p) => ({ ...p, [s.id]: val }))}
+              size="sm"
+            />
+            <span className="text-xs font-semibold text-slate-600 min-w-[2.25rem] text-center tabular-nums">
+              {currentRating ? `${currentRating}/5` : '—'}
+            </span>
+            <button
+              onClick={() => handleRate(s.id, hasRated)}
+              disabled={isSaving || !currentRating || (hasRated && !hasChanged)}
+              className={`text-xs font-semibold px-3 py-1 rounded-lg transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                hasRated
+                  ? hasChanged
+                    ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-xs'
+                    : 'bg-slate-200 text-slate-600'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs'
+              }`}
+            >
+              {isSaving ? 'Saving...' : hasRated ? 'Update' : 'Submit'}
+            </button>
+          </div>
+        );
+      },
     },
   ];
 

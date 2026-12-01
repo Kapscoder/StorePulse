@@ -67,8 +67,8 @@ const OwnerDashboard: React.FC = () => {
       sortable: true,
       render: (r) => (
         <div className="flex items-center gap-2">
-          <StarRating value={Math.round(r.rating)} readOnly size="sm" />
-          <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+          <StarRating value={r.rating} readOnly size="sm" />
+          <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full tabular-nums">
             {r.rating.toFixed(1)}
           </span>
         </div>
@@ -106,7 +106,7 @@ const OwnerDashboard: React.FC = () => {
                   <span className="text-lg font-normal text-indigo-200"> / 5.0</span>
                 </div>
                 <div className="mt-2">
-                  <StarRating value={Math.round(data.averageRating)} readOnly size="md" />
+                  <StarRating value={data.averageRating} readOnly size="md" />
                 </div>
               </div>
             </div>

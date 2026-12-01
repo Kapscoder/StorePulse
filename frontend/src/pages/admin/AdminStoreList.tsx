@@ -52,12 +52,12 @@ const AdminStoreList: React.FC = () => {
       key: 'averageRating', label: 'Rating', render: (s) =>
         s.averageRating !== null ? (
           <div className="flex items-center gap-2">
-            <StarRating value={Math.round(s.averageRating)} readOnly size="sm" />
-            <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+            <StarRating value={s.averageRating} readOnly size="sm" />
+            <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full tabular-nums">
               {s.averageRating.toFixed(1)}
             </span>
           </div>
-        ) : <span className="text-slate-400 text-xs">No ratings</span>,
+        ) : <span className="text-slate-400 text-xs italic">No ratings yet</span>,
     },
     { key: 'owner', label: 'Owner', render: (s) => s.owner ? <span className="text-slate-700 font-medium">{s.owner.name}</span> : '—' },
   ];

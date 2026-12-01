@@ -71,8 +71,10 @@ const AdminUserDetail: React.FC = () => {
                 <span className="text-gray-500">Store Rating:</span>
                 {user.ownedStore.averageRating !== null ? (
                   <>
-                    <StarRating value={Math.round(user.ownedStore.averageRating)} readOnly size="sm" />
-                    <span className="text-gray-700 font-medium">{user.ownedStore.averageRating.toFixed(1)}</span>
+                    <StarRating value={user.ownedStore.averageRating} readOnly size="sm" />
+                    <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full tabular-nums">
+                      {user.ownedStore.averageRating.toFixed(1)}
+                    </span>
                   </>
                 ) : (
                   <span className="text-gray-400">No ratings yet</span>
