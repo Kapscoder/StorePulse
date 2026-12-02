@@ -36,9 +36,15 @@ const App: React.FC = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-slate-50 text-slate-900">
           <Navbar />
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 3500,
+              className: 'text-sm font-medium rounded-xl shadow-lg border border-slate-200/80',
+            }}
+          />
           <Routes>
             {/* Public */}
             <Route path="/login" element={<Login />} />
