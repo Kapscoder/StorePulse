@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { Prisma } from '@prisma/client';
+import { buildOrderBy, calculateAverageRating, parsePagination } from '../utils/query';
 
 // ── GET /api/admin/dashboard ─────────────────────────────────────
 export const getDashboard = async (_req: AuthRequest, res: Response): Promise<void> => {
@@ -24,7 +25,7 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
     const {
       name, email, address, role,
       sortBy = 'name', sortOrder = 'asc',
-      page = '1', limit = '10',
+      page: pageParam = '1', limit: limitParam = '10',
     } = req.query as Record<string, string>;
 
     const where: Prisma.UserWhereInput = {};
@@ -39,12 +40,8 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
       name: 'name', email: 'email', address: 'address',
       role: 'role', createdAt: 'createdAt',
     };
-    const orderField = validSort[sortBy] ?? 'name';
-    const order: Prisma.SortOrder = sortOrder === 'desc' ? 'desc' : 'asc';
-    const orderBy: Prisma.UserOrderByWithRelationInput = { [orderField]: order };
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const take = parseInt(limit);
+    const orderBy = buildOrderBy(sortBy, sortOrder, validSort, 'name');
+    const { page, skip, take } = parsePagination(pageParam, limitParam);
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
@@ -57,7 +54,7 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
       prisma.user.count({ where }),
     ]);
 
-    res.json({ users, total, page: parseInt(page), limit: take });
+    res.json({ users, total, page, limit: take });
   } catch {
     res.status(500).json({ error: 'Failed to fetch users' });
   }
@@ -89,13 +86,10 @@ export const getUserById = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    let averageRating: number | null = null;
-    if (user.role === 'store_owner' && user.ownedStore) {
-      const ratings = user.ownedStore.ratings;
-      averageRating = ratings.length > 0
-        ? ratings.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / ratings.length
+    const averageRating =
+      user.role === 'store_owner' && user.ownedStore
+        ? calculateAverageRating(user.ownedStore.ratings)
         : null;
-    }
 
     const { password: _pw, ownedStore: _os, ...safeUser } = user as UserWithStore & { password: string };
     res.json({
@@ -150,7 +144,7 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
     const {
       name, email, address,
       sortBy = 'name', sortOrder = 'asc',
-      page = '1', limit = '10',
+      page: pageParam = '1', limit: limitParam = '10',
     } = req.query as Record<string, string>;
 
     const where: Prisma.StoreWhereInput = {};
@@ -161,12 +155,8 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
     const validSort: Record<string, keyof Prisma.StoreOrderByWithRelationInput> = {
       name: 'name', email: 'email', address: 'address', createdAt: 'createdAt',
     };
-    const orderField = validSort[sortBy] ?? 'name';
-    const order: Prisma.SortOrder = sortOrder === 'desc' ? 'desc' : 'asc';
-    const orderBy: Prisma.StoreOrderByWithRelationInput = { [orderField]: order };
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const take = parseInt(limit);
+    const orderBy = buildOrderBy(sortBy, sortOrder, validSort, 'name');
+    const { page, skip, take } = parsePagination(pageParam, limitParam);
 
     const [stores, total] = await Promise.all([
       prisma.store.findMany({
@@ -188,12 +178,10 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
       email: s.email,
       address: s.address,
       owner: s.owner,
-      averageRating: s.ratings.length > 0
-        ? s.ratings.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / s.ratings.length
-        : null,
+      averageRating: calculateAverageRating(s.ratings),
     }));
 
-    res.json({ stores: result, total, page: parseInt(page), limit: take });
+    res.json({ stores: result, total, page, limit: take });
   } catch {
     res.status(500).json({ error: 'Failed to fetch stores' });
   }

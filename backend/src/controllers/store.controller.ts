@@ -2,6 +2,7 @@ import { Response } from 'express';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { Prisma } from '@prisma/client';
+import { buildOrderBy, parsePagination } from '../utils/query';
 
 // ── GET /api/stores ──────────────────────────────────────────────
 export const getStores = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -9,7 +10,7 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
     const {
       name, address,
       sortBy = 'name', sortOrder = 'asc',
-      page = '1', limit = '10',
+      page: pageParam = '1', limit: limitParam = '10',
     } = req.query as Record<string, string>;
 
     const userId = req.user!.id;
@@ -21,12 +22,8 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
     const validSort: Record<string, keyof Prisma.StoreOrderByWithRelationInput> = {
       name: 'name', address: 'address',
     };
-    const orderField = validSort[sortBy] ?? 'name';
-    const order: Prisma.SortOrder = sortOrder === 'desc' ? 'desc' : 'asc';
-    const orderBy: Prisma.StoreOrderByWithRelationInput = { [orderField]: order };
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const take = parseInt(limit);
+    const orderBy = buildOrderBy(sortBy, sortOrder, validSort, 'name');
+    const { page, skip, take } = parsePagination(pageParam, limitParam);
 
     const [stores, total] = await Promise.all([
       prisma.store.findMany({
@@ -42,10 +39,13 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
     ]);
 
     const result = stores.map((store) => {
-      const overallRating = store.ratings.length > 0
-        ? store.ratings.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / store.ratings.length
-        : null;
-      const userRating = store.ratings.find((r) => r.userId === userId)?.rating ?? null;
+      let sum = 0;
+      let userRating: number | null = null;
+      for (const r of store.ratings) {
+        sum += r.rating;
+        if (r.userId === userId) userRating = r.rating;
+      }
+      const overallRating = store.ratings.length > 0 ? sum / store.ratings.length : null;
 
       return {
         id: store.id,
@@ -57,7 +57,7 @@ export const getStores = async (req: AuthRequest, res: Response): Promise<void> 
       };
     });
 
-    res.json({ stores: result, total, page: parseInt(page), limit: take });
+    res.json({ stores: result, total, page, limit: take });
   } catch {
     res.status(500).json({ error: 'Failed to fetch stores' });
   }

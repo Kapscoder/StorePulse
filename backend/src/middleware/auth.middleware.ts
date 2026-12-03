@@ -27,8 +27,11 @@ export const authenticate = async (
     const secret = process.env.JWT_SECRET!;
     const decoded = jwt.verify(token, secret) as { id: string; role: Role; email: string };
 
-    // Optionally verify user still exists in DB
-    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+    // Verify user still exists in DB without fetching unused fields/password hash
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { id: true },
+    });
     if (!user) {
       res.status(401).json({ error: 'User not found' });
       return;

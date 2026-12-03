@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import SortableTable, { Column, SortOrder } from '../../components/SortableTable';
 import StarRating from '../../components/StarRating';
+import { useDebounce } from '../../hooks/useDebounce';
 
 interface Store {
   id: string;
@@ -18,6 +19,7 @@ const UserStoreList: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState({ name: '', address: '' });
+  const debouncedFilters = useDebounce(filters, 300);
   const [sort, setSort] = useState({ key: 'name', order: 'asc' as SortOrder });
   const [page, setPage] = useState(1);
   const [submitting, setSubmitting] = useState<string | null>(null);
@@ -28,8 +30,8 @@ const UserStoreList: React.FC = () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ sortBy: sort.key, sortOrder: sort.order, page: String(page), limit: String(limit) });
-      if (filters.name) params.set('name', filters.name);
-      if (filters.address) params.set('address', filters.address);
+      if (debouncedFilters.name) params.set('name', debouncedFilters.name);
+      if (debouncedFilters.address) params.set('address', debouncedFilters.address);
       const res = await api.get(`/stores?${params}`);
       setStores(res.data.stores);
       setTotal(res.data.total);
@@ -38,7 +40,7 @@ const UserStoreList: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [filters, sort, page]);
+  }, [debouncedFilters, sort, page]);
 
   useEffect(() => { fetchStores(); }, [fetchStores]);
 

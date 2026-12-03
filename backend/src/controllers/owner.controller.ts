@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { calculateAverageRating } from '../utils/query';
 
 // ── GET /api/owner/dashboard ─────────────────────────────────────
 export const getOwnerDashboard = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -24,9 +25,7 @@ export const getOwnerDashboard = async (req: AuthRequest, res: Response): Promis
       return;
     }
 
-    const averageRating = store.ratings.length > 0
-      ? store.ratings.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / store.ratings.length
-      : null;
+    const averageRating = calculateAverageRating(store.ratings);
 
     const raters = store.ratings.map((r) => ({
       userId: r.user.id,
