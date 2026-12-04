@@ -4,9 +4,10 @@ import bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log(' Seeding database...');
 
   // Create default admin
+  //change the password and use real email id for admin 
   const adminPassword = await bcrypt.hash('Admin@1234', 12);
 
   const admin = await prisma.user.upsert({
